@@ -1,6 +1,5 @@
 local opt = vim.opt
 
-opt.termguicolors = true
 opt.number = true
 opt.relativenumber = true
 opt.cursorline = true
@@ -17,8 +16,6 @@ opt.listchars = { tab = "│ ", trail = "·", nbsp = "␣" }
 
 opt.ignorecase = true
 opt.smartcase = true
-opt.incsearch = true
-opt.hlsearch = true
 opt.maxsearchcount = 999
 
 opt.inccommand = "split"
@@ -46,7 +43,6 @@ opt.completeopt:append({ "nearest" })
 opt.pummaxwidth = 80
 opt.pumborder = "rounded"
 
-opt.diffopt:append({ "indent-heuristic", "inline:char" })
 opt.fillchars:append({ foldinner = "│" })
 opt.fillchars:append({ vert = "│" })
 
@@ -54,23 +50,10 @@ opt.shortmess:append({ W = true, I = true, c = true })
 
 vim.diagnostic.config({
 	virtual_text = { spacing = 2, prefix = "●" },
-	signs = true,
-	underline = true,
 	severity_sort = true,
-	update_in_insert = false,
 })
 
--- Let Ghostty provide the editor background so terminal transparency remains visible.
-local transparent_groups = {
-	"Normal",
-	"NormalNC",
-	"EndOfBuffer",
-	"SignColumn",
-}
-
-for _, group in ipairs(transparent_groups) do
-	vim.api.nvim_set_hl(0, group, {
-		bg = "NONE",
-		ctermbg = "NONE",
-	})
+-- Disable remote-plugin providers that this config does not use (see :help provider).
+for _, provider in ipairs({ "node", "perl", "python3", "ruby" }) do
+	vim.g["loaded_" .. provider .. "_provider"] = 0
 end

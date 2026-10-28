@@ -43,7 +43,10 @@ return {
 				installing[language] = nil
 				if err then
 					vim.schedule(function()
-						vim.notify(("Failed to install Treesitter parser %s: %s"):format(language, err), vim.log.levels.WARN)
+						vim.notify(
+							("Failed to install Treesitter parser %s: %s"):format(language, err),
+							vim.log.levels.WARN
+						)
 					end)
 					return
 				end

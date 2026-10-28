@@ -1,7 +1,6 @@
 local function map(mode, lhs, rhs, desc, opts)
 	opts = vim.tbl_extend("force", {
 		silent = true,
-		noremap = true,
 		desc = desc,
 	}, opts or {})
 
@@ -26,96 +25,17 @@ map("n", "Q", "<nop>", "Edit: Disable Ex mode")
 map({ "n", "x", "o" }, "0", "^", "Move: First non-blank character")
 map({ "n", "x", "o" }, "$", "g_", "Move: Last non-blank character")
 
--- Treesitter incremental selection, with LSP selection-range fallback.
-map({ "x", "o" }, "an", function()
-	if vim.treesitter.get_parser(nil, nil, { error = false }) then
-		vim.treesitter.select("parent", vim.v.count1)
-	else
-		vim.lsp.buf.selection_range(vim.v.count1)
-	end
-end, "Select: Parent node")
-
-map({ "x", "o" }, "in", function()
-	if vim.treesitter.get_parser(nil, nil, { error = false }) then
-		vim.treesitter.select("child", vim.v.count1)
-	else
-		vim.lsp.buf.selection_range(-vim.v.count1)
-	end
-end, "Select: Child node")
-
-map("x", "]n", function()
-	vim.treesitter.select("next", vim.v.count1)
-end, "Select: Next node")
-
-map("x", "[n", function()
-	vim.treesitter.select("prev", vim.v.count1)
-end, "Select: Previous node")
-
-map("x", "]N", function()
-	vim.treesitter.select("extend_next", vim.v.count1)
-end, "Select: Next sibling node")
-
-map("x", "[N", function()
-	vim.treesitter.select("extend_prev", vim.v.count1)
-end, "Select: Previous sibling node")
-
-map("n", "[<space>", function()
-	vim.api.nvim_buf_set_lines(
-		0,
-		vim.fn.line(".") - 1,
-		vim.fn.line(".") - 1,
-		false,
-		vim.fn["repeat"]({ "" }, vim.v.count1)
-	)
-end, "Edit: Add line above")
-
-map("n", "]<space>", function()
-	vim.api.nvim_buf_set_lines(0, vim.fn.line("."), vim.fn.line("."), false, vim.fn["repeat"]({ "" }, vim.v.count1))
-end, "Edit: Add line below")
-
 map("n", "<leader>u", function()
 	vim.cmd.packadd("nvim.undotree")
 	vim.cmd.Undotree()
 end, "Edit: Undo tree")
 
 -- Buffers.
-map("n", "[b", function()
-	vim.cmd.bprevious({ count = vim.v.count1 })
-end, "Buffer: Previous")
-
-map("n", "]b", function()
-	vim.cmd.bnext({ count = vim.v.count1 })
-end, "Buffer: Next")
-
-map("n", "[B", cmd("bfirst"), "Buffer: First")
-map("n", "]B", cmd("blast"), "Buffer: Last")
 map("n", "<leader>bd", cmd("bdelete"), "Buffer: Delete")
 
 -- Quickfix.
-map("n", "[q", function()
-	vim.cmd.cprevious({ count = vim.v.count1 })
-end, "Quickfix: Previous")
-
-map("n", "]q", function()
-	vim.cmd.cnext({ count = vim.v.count1 })
-end, "Quickfix: Next")
-
-map("n", "[Q", cmd("cfirst"), "Quickfix: First")
-map("n", "]Q", cmd("clast"), "Quickfix: Last")
 map("n", "<leader>qo", cmd("copen"), "Quickfix: Open")
 map("n", "<leader>qc", cmd("cclose"), "Quickfix: Close")
-
--- Location list.
-map("n", "[l", function()
-	vim.cmd.lprevious({ count = vim.v.count1 })
-end, "Location: Previous")
-
-map("n", "]l", function()
-	vim.cmd.lnext({ count = vim.v.count1 })
-end, "Location: Next")
-
-map("n", "[L", cmd("lfirst"), "Location: First")
-map("n", "]L", cmd("llast"), "Location: Last")
 
 -- LSP.
 map({ "n", "x" }, "<leader>lf", function()

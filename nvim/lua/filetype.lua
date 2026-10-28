@@ -3,7 +3,6 @@ local on_attach = function(client, bufnr)
 		vim.keymap.set(mode, lhs, rhs, {
 			buffer = bufnr,
 			silent = true,
-			noremap = true,
 			desc = desc,
 		})
 	end
@@ -32,24 +31,6 @@ local on_attach = function(client, bufnr)
 		end
 	end
 
-	local function format()
-		local ok, conform = pcall(require, "conform")
-
-		if ok then
-			conform.format({
-				bufnr = bufnr,
-				async = false,
-				lsp_format = "fallback",
-			})
-			return
-		end
-
-		vim.lsp.buf.format({
-			bufnr = bufnr,
-			async = false,
-		})
-	end
-
 	local function toggle_inlay_hints()
 		vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }), {
 			bufnr = bufnr,
@@ -76,21 +57,8 @@ local on_attach = function(client, bufnr)
 		map("n", "gD", vim.lsp.buf.declaration, "LSP: Go to declaration")
 	end
 
-	if supports("textDocument/implementation") then
-		map("n", "gri", vim.lsp.buf.implementation, "LSP: Go to implementation")
-	end
-
-	if supports("textDocument/typeDefinition") then
-		map("n", "grt", vim.lsp.buf.type_definition, "LSP: Go to type definition")
-	end
-
-	if supports("textDocument/references") then
-		map("n", "grr", vim.lsp.buf.references, "LSP: List references")
-	end
-
 	-- Symbols.
 	if supports("textDocument/documentSymbol") then
-		map("n", "gO", vim.lsp.buf.document_symbol, "LSP: Document symbols")
 		map("n", "<leader>ss", vim.lsp.buf.document_symbol, "LSP: Document symbols")
 	end
 
@@ -110,28 +78,11 @@ local on_attach = function(client, bufnr)
 	end
 
 	if supports("textDocument/signatureHelp") then
-		map({ "i", "s" }, "<C-s>", vim.lsp.buf.signature_help, "LSP: Signature help")
 		map("n", "gK", vim.lsp.buf.signature_help, "LSP: Signature help")
 	end
 
-	-- Code actions.
-	if supports("textDocument/rename") then
-		map("n", "grn", vim.lsp.buf.rename, "LSP: Rename")
-	end
-
 	if supports("textDocument/codeAction") then
-		map({ "n", "x" }, "gra", vim.lsp.buf.code_action, "LSP: Code action")
 		map("n", "<leader>lo", code_action("source.organizeImports"), "LSP: Organize imports")
-	end
-
-	-- Formatting.
-	if supports("textDocument/formatting") or supports("textDocument/rangeFormatting") then
-		map({ "n", "x" }, "<leader>lf", format, "LSP: Format")
-	end
-
-	-- Code lens.
-	if supports("textDocument/codeLens") then
-		map("n", "grx", vim.lsp.codelens.run, "LSP: Run code lens")
 	end
 
 	-- Workspace folders.
@@ -187,7 +138,6 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>lco", vim.lsp.buf.outgoing_calls, "LSP: Outgoing calls")
 	end
 
-
 	-- Folding.
 	if supports("textDocument/foldingRange") then
 		vim.wo[0].foldmethod = "expr"
@@ -231,12 +181,6 @@ local on_attach = function(client, bufnr)
 		})
 	end
 
-	-- Diagnostics.
-	map("n", "[d", diagnostic_jump(-1), "Diagnostic: Previous")
-	map("n", "]d", diagnostic_jump(1), "Diagnostic: Next")
-	map("n", "[D", diagnostic_jump(-math.huge), "Diagnostic: First")
-	map("n", "]D", diagnostic_jump(math.huge), "Diagnostic: Last")
-
 	map("n", "[e", diagnostic_jump(-1, vim.diagnostic.severity.ERROR), "Diagnostic: Previous error")
 	map("n", "]e", diagnostic_jump(1, vim.diagnostic.severity.ERROR), "Diagnostic: Next error")
 
@@ -254,7 +198,6 @@ local on_attach = function(client, bufnr)
 	map("n", "<leader>xd", vim.diagnostic.open_float, "Diagnostic: Line diagnostics")
 	map("n", "<leader>xl", vim.diagnostic.setloclist, "Diagnostic: Set location list")
 	map("n", "<leader>xq", vim.diagnostic.setqflist, "Diagnostic: Set quickfix list")
-	map("n", "<leader>xD", vim.diagnostic.setqflist, "Diagnostic: All diagnostics")
 
 	if supports("workspace/diagnostic") then
 		map("n", "<leader>xw", function()
@@ -264,9 +207,9 @@ local on_attach = function(client, bufnr)
 end
 
 local server_to_mason = {
-	ts_ls = "ts-ls",
+	ts_ls = "typescript-language-server",
 	lua_ls = "lua-language-server",
-	jsonls = "vscode-json-language-server",
+	jsonls = "json-lsp",
 	yamlls = "yaml-language-server",
 	bashls = "bash-language-server",
 }
@@ -351,11 +294,8 @@ local function require_filetype_config(item)
 	return config
 end
 
-local capabilities = require("blink.cmp").get_lsp_capabilities()
-
 vim.lsp.config("*", {
 	on_attach = on_attach,
-	capabilities = capabilities,
 })
 
 local lsp_configs = {}

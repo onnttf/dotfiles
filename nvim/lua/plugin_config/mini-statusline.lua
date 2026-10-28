@@ -1,6 +1,6 @@
--- https://github.com/echasnovski/mini.statusline
+-- https://github.com/nvim-mini/mini.statusline
 return {
-	"echasnovski/mini.statusline",
+	"nvim-mini/mini.statusline",
 	version = "*",
 	config = function()
 		local statusline = require("mini.statusline")

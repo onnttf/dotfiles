@@ -49,12 +49,9 @@ vim.api.nvim_create_autocmd("FileType", {
 	callback = function(event)
 		local ft = event.match
 		local utility_fts = {
+			checkhealth = true,
 			help = true,
-			lspinfo = true,
 			qf = true,
-			man = true,
-			dap = true,
-			trouble = true,
 		}
 		if utility_fts[ft] or ft:find("neo%-tree") then
 			vim.bo[event.buf].buflisted = false
@@ -62,7 +59,6 @@ vim.api.nvim_create_autocmd("FileType", {
 		end
 	end,
 })
-
 
 vim.api.nvim_create_autocmd("BufReadPost", {
 	group = augroup,

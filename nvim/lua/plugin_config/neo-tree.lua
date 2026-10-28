@@ -6,7 +6,11 @@ return {
 		"nvim-tree/nvim-web-devicons",
 		"MunifTanjim/nui.nvim",
 	},
-	cmd = "Neotree",
+	branch = "v3.x",
+	lazy = false,
+	keys = {
+		{ "<leader>e", "<cmd>Neotree toggle<cr>", desc = "Explorer: Toggle" },
+	},
 	config = function()
 		local function copy_path(state, modifier, label)
 			local node = state.tree:get_node()
@@ -30,7 +34,12 @@ return {
 			},
 			window = {
 				position = "float",
-				popup = { border = "none", title = "" },
+				popup = {
+					border = "none",
+					title = function()
+						return ""
+					end,
+				},
 				mappings = {
 					["<"] = "prev_source",
 					[">"] = "next_source",

@@ -1,1 +1,4 @@
+status is-interactive; or return
+
 set -g fish_greeting
+fish_config theme choose ayu-mirage

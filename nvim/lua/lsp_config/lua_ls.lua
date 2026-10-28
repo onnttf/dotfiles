@@ -9,8 +9,9 @@ return {
 	},
 	settings = {
 		Lua = {
-			diagnostics = {
-				globals = { "vim" },
+			runtime = {
+				version = "LuaJIT",
+				path = { "lua/?.lua", "lua/?/init.lua" },
 			},
 			workspace = {
 				checkThirdParty = false,

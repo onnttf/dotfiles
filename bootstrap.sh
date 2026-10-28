@@ -156,32 +156,11 @@ plan_homebrew() {
         add_plan homebrew do "append brew shellenv to $HOME/.zprofile"
     fi
 
-    if [[ -f "$DOTFILES_DIR/Brewfile" ]]; then
-        if command -v brew >/dev/null 2>&1 && brew bundle check --file "$DOTFILES_DIR/Brewfile" >/dev/null 2>&1; then
-            add_plan homebrew skip "Brewfile packages already installed"
-        else
-            NEED_PACKAGES=1
-            add_plan homebrew do "run brew bundle --file $DOTFILES_DIR/Brewfile"
-        fi
+    if command -v brew >/dev/null 2>&1 && brew bundle check --file "$DOTFILES_DIR/Brewfile" >/dev/null 2>&1; then
+        add_plan homebrew skip "Brewfile packages already installed"
     else
-        local missing=()
-        local package
-
-        for package in git fish neovim tree-sitter ripgrep fd fzf; do
-            if ! command -v brew >/dev/null 2>&1 || ! brew list --versions "$package" >/dev/null 2>&1; then
-                missing+=("$package")
-            fi
-        done
-
-        if [[ "${#missing[@]}" -eq 0 ]]; then
-            add_plan homebrew skip "fallback packages already installed"
-        else
-            local missing_text
-            missing_text="$(printf "%s " "${missing[@]}")"
-            missing_text="${missing_text% }"
-            NEED_PACKAGES=1
-            add_plan homebrew do "install fallback packages: $missing_text"
-        fi
+        NEED_PACKAGES=1
+        add_plan homebrew do "run brew bundle --file $DOTFILES_DIR/Brewfile"
     fi
 }
 
@@ -211,20 +190,7 @@ apply_homebrew() {
         return 0
     fi
 
-    if [[ -f "$DOTFILES_DIR/Brewfile" ]]; then
-        brew bundle --file "$DOTFILES_DIR/Brewfile"
-    else
-        local package
-        for package in git fish neovim tree-sitter ripgrep fd fzf; do
-            if brew list --versions "$package" >/dev/null 2>&1; then
-                success "$package already installed"
-            else
-                info "installing $package"
-                brew install "$package"
-                success "$package installed"
-            fi
-        done
-    fi
+    brew bundle --file "$DOTFILES_DIR/Brewfile"
 }
 
 plan_fish_shell() {
