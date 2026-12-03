@@ -11,7 +11,6 @@ local function cmd(command)
 	return "<cmd>" .. command .. "<cr>"
 end
 
--- Editing.
 map("n", "<esc>", function()
 	vim.cmd.nohlsearch()
 	vim.fn.setreg("/", "")
@@ -30,21 +29,17 @@ map("n", "<leader>u", function()
 	vim.cmd.Undotree()
 end, "Edit: Undo tree")
 
--- Buffers.
 map("n", "<leader>bd", cmd("bdelete"), "Buffer: Delete")
 
--- Quickfix.
 map("n", "<leader>qo", cmd("copen"), "Quickfix: Open")
 map("n", "<leader>qc", cmd("cclose"), "Quickfix: Close")
 
--- LSP.
 map({ "n", "x" }, "<leader>lf", function()
 	require("conform").format({
 		lsp_format = "fallback",
 	})
 end, "LSP: Format")
 
--- Copy.
 local function copy(value, label)
 	vim.fn.setreg("+", value)
 	vim.notify(("Copied %s: %s"):format(label, value))
@@ -76,7 +71,6 @@ map("n", "<leader>cd", function()
 	)
 end, "Copy: Line diagnostics")
 
--- Search.
 map("n", "<leader>sf", function()
 	require("fzf-lua").files()
 end, "Search: Files")
@@ -117,7 +111,6 @@ map("n", "<leader>sD", function()
 	require("fzf-lua").diagnostics_workspace()
 end, "Search: Workspace diagnostics")
 
--- Debug.
 map("n", "<leader>dc", cmd("DapContinue"), "Debug: Continue")
 map("n", "<leader>db", cmd("DapToggleBreakpoint"), "Debug: Toggle breakpoint")
 map("n", "<leader>do", cmd("DapStepOver"), "Debug: Step over")

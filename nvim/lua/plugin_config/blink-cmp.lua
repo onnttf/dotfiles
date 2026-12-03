@@ -1,4 +1,3 @@
--- https://github.com/Saghen/blink.cmp
 return {
 	"saghen/blink.cmp",
 	version = "1.*",
@@ -25,7 +24,6 @@ return {
 		sources = {
 			default = { "lsp", "path", "buffer" },
 			providers = {
-				-- Show buffer words alongside LSP results instead of only as a fallback.
 				lsp = { fallbacks = {} },
 				cmdline = {
 					min_keyword_length = function(ctx)

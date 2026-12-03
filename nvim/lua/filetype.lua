@@ -44,11 +44,9 @@ local on_attach = function(client, bufnr)
 		})
 	end
 
-	-- LSP meta.
 	map("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", "LSP: Info")
 	map("n", "<leader>ll", "<cmd>log lsp<cr>", "LSP: Log")
 
-	-- Navigation.
 	if supports("textDocument/definition") then
 		map("n", "gd", vim.lsp.buf.definition, "LSP: Go to definition")
 	end
@@ -57,7 +55,6 @@ local on_attach = function(client, bufnr)
 		map("n", "gD", vim.lsp.buf.declaration, "LSP: Go to declaration")
 	end
 
-	-- Symbols.
 	if supports("textDocument/documentSymbol") then
 		map("n", "<leader>ss", vim.lsp.buf.document_symbol, "LSP: Document symbols")
 	end
@@ -66,13 +63,11 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>sS", vim.lsp.buf.workspace_symbol, "LSP: Workspace symbols")
 	end
 
-	-- Documentation.
 	if supports("textDocument/hover") then
 		map("n", "K", function()
 			vim.lsp.buf.hover({
 				max_width = math.min(80, math.floor(vim.o.columns * 0.6)),
 				max_height = math.min(20, math.floor(vim.o.lines * 0.5)),
-				border = "rounded",
 			})
 		end, "LSP: Hover")
 	end
@@ -85,7 +80,6 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>lo", code_action("source.organizeImports"), "LSP: Organize imports")
 	end
 
-	-- Workspace folders.
 	map("n", "<leader>wa", vim.lsp.buf.add_workspace_folder, "LSP: Add workspace folder")
 	map("n", "<leader>wr", vim.lsp.buf.remove_workspace_folder, "LSP: Remove workspace folder")
 
@@ -93,12 +87,10 @@ local on_attach = function(client, bufnr)
 		vim.print(vim.lsp.buf.list_workspace_folders())
 	end, "LSP: List workspace folders")
 
-	-- Inlay hints.
 	if supports("textDocument/inlayHint") then
 		map("n", "<leader>lh", toggle_inlay_hints, "LSP: Toggle inlay hints")
 	end
 
-	-- Semantic tokens.
 	if supports("textDocument/semanticTokens/full") or supports("textDocument/semanticTokens/range") then
 		map("n", "<leader>lt", toggle_semantic_tokens, "LSP: Toggle semantic tokens")
 
@@ -107,7 +99,6 @@ local on_attach = function(client, bufnr)
 		end, "LSP: Refresh semantic tokens")
 	end
 
-	-- Document colors.
 	if vim.lsp.document_color and supports("textDocument/documentColor") then
 		map("n", "<leader>lc", function()
 			vim.lsp.document_color.enable(not vim.lsp.document_color.is_enabled({ bufnr = bufnr }), {
@@ -119,7 +110,6 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>lp", vim.lsp.document_color.color_presentation, "LSP: Color presentation")
 	end
 
-	-- Linked editing.
 	if vim.lsp.linked_editing_range and supports("textDocument/linkedEditingRange") then
 		map("n", "<leader>le", function()
 			vim.lsp.linked_editing_range.enable(true, {
@@ -129,7 +119,6 @@ local on_attach = function(client, bufnr)
 		end, "LSP: Enable linked editing")
 	end
 
-	-- Call hierarchy.
 	if supports("callHierarchy/incomingCalls") then
 		map("n", "<leader>lci", vim.lsp.buf.incoming_calls, "LSP: Incoming calls")
 	end
@@ -138,7 +127,6 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>lco", vim.lsp.buf.outgoing_calls, "LSP: Outgoing calls")
 	end
 
-	-- Folding.
 	if supports("textDocument/foldingRange") then
 		vim.wo[0].foldmethod = "expr"
 		vim.wo[0].foldexpr = "v:lua.vim.lsp.foldexpr()"
@@ -153,7 +141,6 @@ local on_attach = function(client, bufnr)
 		})
 	end
 
-	-- Document highlight.
 	if supports("textDocument/documentHighlight") then
 		local group = vim.api.nvim_create_augroup("lsp_document_highlight_" .. bufnr, {
 			clear = true,
@@ -193,7 +180,6 @@ local on_attach = function(client, bufnr)
 	map("n", "[h", diagnostic_jump(-1, vim.diagnostic.severity.HINT), "Diagnostic: Previous hint")
 	map("n", "]h", diagnostic_jump(1, vim.diagnostic.severity.HINT), "Diagnostic: Next hint")
 
-	-- Diagnostic UI.
 	map("n", "gl", vim.diagnostic.open_float, "Diagnostic: Open float")
 	map("n", "<leader>xd", vim.diagnostic.open_float, "Diagnostic: Line diagnostics")
 	map("n", "<leader>xl", vim.diagnostic.setloclist, "Diagnostic: Set location list")

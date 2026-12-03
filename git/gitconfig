@@ -19,7 +19,6 @@
     all = true
 
 [transfer]
-    # Also covers fetch.fsckObjects and receive.fsckObjects.
     fsckObjects = true
 
 [rebase]

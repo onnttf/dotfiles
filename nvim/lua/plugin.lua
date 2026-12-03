@@ -1,5 +1,3 @@
--- lazy.nvim plugin manager bootstrap — https://github.com/folke/lazy.nvim
-
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 
 if not vim.uv.fs_stat(lazypath) then

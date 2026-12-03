@@ -1,20 +1,13 @@
-# Treat only the left Option key as Alt; keep the right Option key available for macOS character input.
 macos-option-as-alt = left
 
-# Distribute leftover padding equally across all four window edges, without capping the top (1.4.0+).
 window-padding-balance = equal
 
-# Render the terminal background at 70% opacity (disabled by Ghostty in native macOS fullscreen).
 background-opacity = 0.7
 
-# Apply the configured opacity to cells with explicit background colors, such as those drawn by Neovim.
 background-opacity-cells = true
 
-# Use the native macOS glass effect behind the translucent background (macOS 26+).
 background-blur = macos-glass-regular
 
-# Disable contextual alternates, which fonts commonly use for programming ligatures.
 font-feature = -calt
 
-# Hide the pointer while typing and show it again when the mouse is used.
 mouse-hide-while-typing = true
