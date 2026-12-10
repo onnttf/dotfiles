@@ -11,15 +11,6 @@ local on_attach = function(client, bufnr)
 		return client:supports_method(method, bufnr)
 	end
 
-	local function diagnostic_jump(count, severity)
-		return function()
-			vim.diagnostic.jump({
-				count = count,
-				severity = severity and { min = severity } or nil,
-			})
-		end
-	end
-
 	local function code_action(kind)
 		return function()
 			vim.lsp.buf.code_action({
@@ -44,9 +35,6 @@ local on_attach = function(client, bufnr)
 		})
 	end
 
-	map("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", "LSP: Info")
-	map("n", "<leader>ll", "<cmd>log lsp<cr>", "LSP: Log")
-
 	if supports("textDocument/definition") then
 		map("n", "gd", vim.lsp.buf.definition, "LSP: Go to definition")
 	end
@@ -56,11 +44,11 @@ local on_attach = function(client, bufnr)
 	end
 
 	if supports("textDocument/documentSymbol") then
-		map("n", "<leader>ss", vim.lsp.buf.document_symbol, "LSP: Document symbols")
+		map("n", "<leader>ss", vim.lsp.buf.document_symbol, "Search: Document symbols")
 	end
 
 	if supports("workspace/symbol") then
-		map("n", "<leader>sS", vim.lsp.buf.workspace_symbol, "LSP: Workspace symbols")
+		map("n", "<leader>sS", vim.lsp.buf.workspace_symbol, "Search: Workspace symbols")
 	end
 
 	if supports("textDocument/hover") then
@@ -80,12 +68,12 @@ local on_attach = function(client, bufnr)
 		map("n", "<leader>lo", code_action("source.organizeImports"), "LSP: Organize imports")
 	end
 
-	map("n", "<leader>wa", vim.lsp.buf.add_workspace_folder, "LSP: Add workspace folder")
-	map("n", "<leader>wr", vim.lsp.buf.remove_workspace_folder, "LSP: Remove workspace folder")
+	map("n", "<leader>wa", vim.lsp.buf.add_workspace_folder, "Workspace: Add folder")
+	map("n", "<leader>wr", vim.lsp.buf.remove_workspace_folder, "Workspace: Remove folder")
 
 	map("n", "<leader>wl", function()
 		vim.print(vim.lsp.buf.list_workspace_folders())
-	end, "LSP: List workspace folders")
+	end, "Workspace: List folders")
 
 	if supports("textDocument/inlayHint") then
 		map("n", "<leader>lh", toggle_inlay_hints, "LSP: Toggle inlay hints")
@@ -128,14 +116,20 @@ local on_attach = function(client, bufnr)
 	end
 
 	if supports("textDocument/foldingRange") then
-		vim.wo[0].foldmethod = "expr"
-		vim.wo[0].foldexpr = "v:lua.vim.lsp.foldexpr()"
+		local winid = vim.api.nvim_get_current_win()
+		if vim.api.nvim_win_get_buf(winid) == bufnr then
+			vim.wo[winid].foldmethod = "expr"
+			vim.wo[winid].foldexpr = "v:lua.vim.lsp.foldexpr()"
+		end
 
 		vim.api.nvim_create_autocmd("LspNotify", {
 			buffer = bufnr,
 			callback = function(ev)
 				if ev.data.method == "textDocument/didOpen" then
-					vim.lsp.foldclose("imports", vim.fn.bufwinid(bufnr))
+					local winid = vim.fn.bufwinid(bufnr)
+					if winid ~= -1 then
+						vim.lsp.foldclose("imports", winid)
+					end
 				end
 			end,
 		})
@@ -163,32 +157,15 @@ local on_attach = function(client, bufnr)
 			buffer = bufnr,
 			callback = function()
 				vim.lsp.buf.clear_references()
-				vim.api.nvim_clear_autocmds({ group = group, buffer = bufnr })
+				vim.api.nvim_del_augroup_by_id(group)
 			end,
 		})
 	end
 
-	map("n", "[e", diagnostic_jump(-1, vim.diagnostic.severity.ERROR), "Diagnostic: Previous error")
-	map("n", "]e", diagnostic_jump(1, vim.diagnostic.severity.ERROR), "Diagnostic: Next error")
-
-	map("n", "[w", diagnostic_jump(-1, vim.diagnostic.severity.WARN), "Diagnostic: Previous warning")
-	map("n", "]w", diagnostic_jump(1, vim.diagnostic.severity.WARN), "Diagnostic: Next warning")
-
-	map("n", "[i", diagnostic_jump(-1, vim.diagnostic.severity.INFO), "Diagnostic: Previous info")
-	map("n", "]i", diagnostic_jump(1, vim.diagnostic.severity.INFO), "Diagnostic: Next info")
-
-	map("n", "[h", diagnostic_jump(-1, vim.diagnostic.severity.HINT), "Diagnostic: Previous hint")
-	map("n", "]h", diagnostic_jump(1, vim.diagnostic.severity.HINT), "Diagnostic: Next hint")
-
-	map("n", "gl", vim.diagnostic.open_float, "Diagnostic: Open float")
-	map("n", "<leader>xd", vim.diagnostic.open_float, "Diagnostic: Line diagnostics")
-	map("n", "<leader>xl", vim.diagnostic.setloclist, "Diagnostic: Set location list")
-	map("n", "<leader>xq", vim.diagnostic.setqflist, "Diagnostic: Set quickfix list")
-
 	if supports("workspace/diagnostic") then
 		map("n", "<leader>xw", function()
 			vim.lsp.buf.workspace_diagnostics({ client_id = client.id })
-		end, "Diagnostic: Workspace diagnostics")
+		end, "Diagnostics: Workspace")
 	end
 end
 
@@ -200,31 +177,8 @@ local server_to_mason = {
 	bashls = "bash-language-server",
 }
 
-local global_formatters = { "codespell" }
-
-local filetype_configs = {
-	{ filetype = "go", module = "filetype_config.go" },
-	{ filetype = "gomod", module = "filetype_config.gomod" },
-	{ filetype = "gowork", module = "filetype_config.gowork" },
-	{ filetype = "gotmpl", module = "filetype_config.gotmpl" },
-
-	{ filetype = "python", module = "filetype_config.python" },
-
-	{ filetype = "javascript", module = "filetype_config.typescript" },
-	{ filetype = "javascriptreact", module = "filetype_config.typescript" },
-	{ filetype = "typescript", module = "filetype_config.typescript" },
-	{ filetype = "typescriptreact", module = "filetype_config.typescript" },
-
-	{ filetype = "lua", module = "filetype_config.lua" },
-
-	{ filetype = "json", module = "filetype_config.json" },
-	{ filetype = "jsonc", module = "filetype_config.json" },
-
-	{ filetype = "yaml", module = "filetype_config.yaml" },
-
-	{ filetype = "bash", module = "filetype_config.bash" },
-	{ filetype = "sh", module = "filetype_config.bash" },
-}
+local filetypes = require("filetypes")
+local formatters = require("formatters")
 
 local function is_list(value)
 	return type(value) == "table" and vim.islist(value)
@@ -285,9 +239,8 @@ vim.lsp.config("*", {
 })
 
 local lsp_configs = {}
-local formatters_by_filetype = {}
 
-for _, item in ipairs(filetype_configs) do
+for _, item in ipairs(filetypes) do
 	local filetype = item.filetype
 	local config = require_filetype_config(item)
 
@@ -308,10 +261,6 @@ for _, item in ipairs(filetype_configs) do
 		lsp_configs[server].filetypes =
 			vim.list.unique(vim.list_extend(lsp_configs[server].filetypes or {}, { filetype }))
 	end
-
-	if config.formatters then
-		formatters_by_filetype[filetype] = config.formatters
-	end
 end
 
 for server, config in pairs(lsp_configs) do
@@ -322,24 +271,14 @@ for server, config in pairs(lsp_configs) do
 	vim.lsp.enable(server)
 end
 
-local ok, conform = pcall(require, "conform")
-
-if ok then
-	conform.formatters_by_ft["*"] = global_formatters
-
-	for filetype, formatters in pairs(formatters_by_filetype) do
-		conform.formatters_by_ft[filetype] = formatters
-	end
-end
-
-local mason_tools = vim.list_extend({}, global_formatters)
+local mason_tools = vim.list_extend({}, formatters.global)
 
 for server, _ in pairs(lsp_configs) do
 	table.insert(mason_tools, server_to_mason[server] or server)
 end
 
-for _, formatters in pairs(formatters_by_filetype) do
-	vim.list_extend(mason_tools, formatters)
+for _, filetype_formatters in pairs(formatters.by_filetype) do
+	vim.list_extend(mason_tools, filetype_formatters)
 end
 
 mason_tools = vim.list.unique(mason_tools)
@@ -362,9 +301,9 @@ vim.api.nvim_create_user_command("MasonInstallAll", function()
 			vim.notify("Installing: " .. table.concat(missing, ", "), vim.log.levels.INFO)
 			vim.cmd("MasonInstall " .. table.concat(missing, " "))
 		else
-			vim.notify("All Mason tools are already installed.", vim.log.levels.INFO)
+			vim.notify("All Mason tools are already installed", vim.log.levels.INFO)
 		end
 	end)
 end, {
-	desc = "Install all configured LSP/formatters tools via Mason",
+	desc = "Install all configured LSP and formatter tools via Mason",
 })

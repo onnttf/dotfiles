@@ -19,7 +19,6 @@ opt.listchars = { tab = "│ ", trail = "·", nbsp = "␣" }
 
 opt.ignorecase = true
 opt.smartcase = true
-opt.maxsearchcount = 999
 
 opt.inccommand = "split"
 opt.wildmode = "longest:full,full"
@@ -40,7 +39,6 @@ opt.clipboard = "unnamedplus"
 
 opt.wrap = false
 opt.foldlevel = 99
-opt.shelltemp = false
 
 opt.completeopt:append({ "nearest" })
 opt.pummaxwidth = 80

@@ -8,11 +8,11 @@ vim.api.nvim_create_autocmd("VimEnter", {
 	end,
 })
 
-vim.api.nvim_create_autocmd("TextYankPost", {
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
 	group = augroup,
-	desc = "Highlight on yank",
+	desc = "Highlight on yank or put",
 	callback = function()
-		vim.hl.on_yank({ higroup = "IncSearch", timeout = 200 })
+		vim.hl.hl_op({ higroup = "IncSearch", timeout = 200 })
 	end,
 })
 
@@ -34,7 +34,7 @@ vim.api.nvim_create_autocmd("WinLeave", {
 
 vim.api.nvim_create_autocmd("BufWritePre", {
 	group = augroup,
-	desc = "Create missing parent dirs on save",
+	desc = "Create missing parent directories on save",
 	callback = function(event)
 		if event.match:match("^%w%w+:[\\/][\\/]") then
 			return
@@ -66,9 +66,17 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 	callback = function(event)
 		local mark = vim.api.nvim_buf_get_mark(event.buf, '"')
 		local line_count = vim.api.nvim_buf_line_count(event.buf)
+		local filetype = vim.bo[event.buf].filetype
+		local skip_filetypes = { commit = true, gitrebase = true, xxd = true }
 
-		if mark[1] > 1 and mark[1] <= line_count then
-			pcall(vim.api.nvim_win_set_cursor, 0, mark)
+		if
+			vim.api.nvim_win_get_buf(0) == event.buf
+			and mark[1] >= 1
+			and mark[1] <= line_count
+			and not skip_filetypes[filetype]
+			and not vim.wo.diff
+		then
+			vim.api.nvim_win_set_cursor(0, mark)
 		end
 	end,
 })

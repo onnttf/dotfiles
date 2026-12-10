@@ -7,9 +7,6 @@ return {
 	},
 	branch = "v3.x",
 	lazy = false,
-	keys = {
-		{ "<leader>e", "<cmd>Neotree toggle<cr>", desc = "Explorer: Toggle" },
-	},
 	config = function()
 		local function copy_path(state, modifier, label)
 			local node = state.tree:get_node()
@@ -22,8 +19,8 @@ return {
 		require("neo-tree").setup({
 			use_default_mappings = false,
 			close_if_last_window = true,
-			popup_border_style = "none",
 			sources = { "filesystem", "document_symbols", "buffers" },
+			git_status = { renderers = {} },
 			source_selector = {
 				sources = {
 					{ source = "filesystem" },
@@ -33,12 +30,6 @@ return {
 			},
 			window = {
 				position = "float",
-				popup = {
-					border = "none",
-					title = function()
-						return ""
-					end,
-				},
 				mappings = {
 					["<"] = "prev_source",
 					[">"] = "next_source",

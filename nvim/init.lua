@@ -5,7 +5,4 @@ require("options")
 require("plugin")
 require("autocmds")
 require("keymaps")
-
-vim.schedule(function()
-	require("filetype")
-end)
+require("lsp")
