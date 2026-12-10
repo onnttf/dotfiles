@@ -59,6 +59,9 @@
 [log]
     date = iso-local
 
+[help]
+    autocorrect = prompt
+
 [alias]
     alias = "config --get-regexp ^alias\\."
     st = status -sb
