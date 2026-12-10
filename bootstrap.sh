@@ -2,11 +2,6 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-[[ "$(uname)" == "Darwin" ]] || {
-    printf "error: this script requires macOS\n" >&2
-    exit 1
-}
-
 if [[ -t 1 ]]; then
     BOLD=$'\033[1m'
     BLUE=$'\033[0;34m'
@@ -23,14 +18,18 @@ warn() { printf " ! %s\n" "$*"; }
 error() { printf " ✗ %s\n" "$*" >&2; }
 header() { printf "\n%s==> %s%s\n" "${BOLD}${BLUE}" "$*" "${NC}"; }
 
+[[ "$(uname)" == "Darwin" ]] || {
+    error "this script requires macOS"
+    exit 1
+}
+
 usage() {
     cat <<'EOF'
-Usage: bootstrap.sh [--config] [--diff] [--yes]
+Usage: bootstrap.sh [--config] [--yes]
 
 By default, show the plan without applying it.
 
   --config    Limit the plan to configuration files from an existing checkout.
-  --diff      Include content diffs for changed configuration files.
   --yes       Apply the plan without prompting.
   -h, --help  Show this help.
 EOF
@@ -38,11 +37,9 @@ EOF
 
 CONFIG_ONLY=0
 APPLY=0
-SHOW_DIFF=0
 for option in "$@"; do
     case "$option" in
         --config) CONFIG_ONLY=1 ;;
-        --diff) SHOW_DIFF=1 ;;
         --yes) APPLY=1 ;;
         -h|--help) usage; exit 0 ;;
         *) error "unknown option: $option"; usage >&2; exit 2 ;;
@@ -137,7 +134,7 @@ plan_clone_or_exec() {
     fi
 
     NEED_CLONE=1
-    add_plan homebrew do "clone $DOTFILES_REPO -> $DOTFILES_DIR"
+    add_plan homebrew "do" "clone $DOTFILES_REPO -> $DOTFILES_DIR"
 }
 
 apply_clone_or_exec() {
@@ -150,17 +147,17 @@ apply_clone_or_exec() {
 
 plan_homebrew() {
     if [[ -x "$BREW" ]]; then
-        add_plan homebrew skip "homebrew already installed at $BREW"
+        add_plan homebrew skip "Homebrew already installed at $BREW"
     else
         NEED_INSTALL_HOMEBREW=1
-        add_plan homebrew do "install homebrew"
+        add_plan homebrew "do" "install Homebrew"
     fi
 
     if grep -qF "brew shellenv" "$HOME/.zprofile" 2>/dev/null; then
         add_plan homebrew skip "brew shellenv already present in $HOME/.zprofile"
     else
         NEED_ZPROFILE_BREW=1
-        add_plan homebrew do "append brew shellenv to $HOME/.zprofile"
+        add_plan homebrew "do" "append brew shellenv to $HOME/.zprofile"
     fi
 
     if [[ "$APPLY" -eq 0 && "$NEED_INSTALL_HOMEBREW" -eq 0 ]]; then
@@ -169,12 +166,12 @@ plan_homebrew() {
         add_plan homebrew skip "Brewfile packages already installed"
     else
         NEED_PACKAGES=1
-        add_plan homebrew do "run brew bundle --file $DOTFILES_DIR/Brewfile"
+        add_plan homebrew "do" "run brew bundle --file $DOTFILES_DIR/Brewfile"
     fi
 }
 
 apply_homebrew() {
-    header "homebrew"
+    header "Homebrew"
 
     if [[ "$NEED_INSTALL_HOMEBREW" -eq 1 ]]; then
         local tmp_brew
@@ -189,9 +186,10 @@ apply_homebrew() {
     local brew_env
     brew_env="$("$BREW" shellenv)"
     eval "$brew_env"
-    success "homebrew ready at ${BREW_PREFIX}"
+    success "Homebrew ready at ${BREW_PREFIX}"
 
     if [[ "$NEED_ZPROFILE_BREW" -eq 1 ]]; then
+        # shellcheck disable=SC2016
         printf 'eval "$(%s shellenv)"\n' "$BREW" >>"$HOME/.zprofile"
     fi
 
@@ -215,7 +213,7 @@ plan_fish_shell() {
         add_plan shell skip "$FISH_PATH already present in /etc/shells"
     else
         NEED_FISH_SHELLS=1
-        add_plan shell do "append $FISH_PATH to /etc/shells"
+        add_plan shell "do" "append $FISH_PATH to /etc/shells"
     fi
 
     local current_shell
@@ -225,7 +223,7 @@ plan_fish_shell() {
         add_plan shell skip "default shell already fish"
     else
         NEED_CHSH=1
-        add_plan shell do "change default shell to $FISH_PATH"
+        add_plan shell "do" "change default shell to $FISH_PATH"
     fi
 }
 
@@ -257,19 +255,19 @@ plan_ssh_key() {
         add_plan ssh skip "$HOME/.ssh exists"
     else
         NEED_SSH_DIR=1
-        add_plan ssh do "create $HOME/.ssh with 700 permissions"
+        add_plan ssh "do" "create $HOME/.ssh with 700 permissions"
     fi
 
     if [[ -f "$SSH_KEY" ]]; then
-        add_plan ssh skip "ssh key exists at $SSH_KEY"
+        add_plan ssh skip "SSH key exists at $SSH_KEY"
     else
         NEED_SSH_KEY=1
-        add_plan ssh do "generate ed25519 ssh key at $SSH_KEY"
+        add_plan ssh "do" "generate ed25519 SSH key at $SSH_KEY"
     fi
 }
 
 apply_ssh_key() {
-    header "ssh key"
+    header "SSH key"
 
     if [[ "$NEED_SSH_DIR" -eq 1 || ! -d "$HOME/.ssh" ]]; then
         mkdir -p "$HOME/.ssh"
@@ -277,15 +275,15 @@ apply_ssh_key() {
     chmod 700 "$HOME/.ssh"
 
     if [[ "$NEED_SSH_KEY" -eq 1 ]]; then
-        info "generating ssh key at $SSH_KEY"
+        info "generating SSH key at $SSH_KEY"
 
         if ssh-keygen -t ed25519 -f "$SSH_KEY" -C "$USER@$(hostname)" -N ""; then
-            success "ssh key generated"
+            success "SSH key generated"
         else
-            error "failed to generate ssh key"
+            error "failed to generate SSH key"
         fi
     else
-        success "ssh key exists at $SSH_KEY"
+        success "SSH key exists at $SSH_KEY"
     fi
 
     if [[ -f "${SSH_KEY}.pub" ]]; then
@@ -297,8 +295,9 @@ apply_ssh_key() {
 }
 
 config_backup_path() {
-    local base="${1}.bak.$(date +%Y%m%d%H%M%S)"
-    local candidate="$base"
+    local base candidate
+    base="${1}.bak.$(date +%Y%m%d%H%M%S)"
+    candidate="$base"
     local suffix=0
 
     while [[ -e "$candidate" || -L "$candidate" ]]; do
@@ -309,90 +308,54 @@ config_backup_path() {
     printf '%s\n' "$candidate"
 }
 
-describe_config_changes() {
-    local src="$1"
-    local dest="$2"
-    local entry counterpart status
-
-    if [[ ! -e "$src" && ! -L "$src" ]]; then
-        printf '  %-12s %s\n' "backup-only" "$dest"
-    elif [[ ! -e "$dest" && ! -L "$dest" ]]; then
-        printf '  %-12s %s\n' "add" "$dest"
-    elif [[ -L "$src" && -L "$dest" ]]; then
-        local src_link dest_link
-        src_link="$(readlink "$src")" || return 1
-        dest_link="$(readlink "$dest")" || return 1
-        if [[ "$src_link" != "$dest_link" ]]; then
-            printf '  %-12s %s\n' "change" "$dest"
-        fi
-    elif [[ -L "$src" || -L "$dest" ]]; then
-        printf '  %-12s %s\n' "replace type" "$dest"
-    elif [[ -d "$src" && -d "$dest" ]]; then
-        if [[ ! -r "$src" || ! -x "$src" || ! -r "$dest" || ! -x "$dest" ]]; then
-            error "cannot read configuration directories: $src and $dest"
-            return 1
-        fi
-        for entry in "$src"/*; do
-            describe_config_changes "$entry" "$dest/${entry##*/}" || return 1
-        done
-        for entry in "$dest"/*; do
-            counterpart="$src/${entry##*/}"
-            if [[ ! -e "$counterpart" && ! -L "$counterpart" ]]; then
-                printf '  %-12s %s\n' "backup-only" "$entry"
-            fi
-        done
-    elif [[ -f "$src" && -f "$dest" ]]; then
-        if cmp -s "$src" "$dest"; then
-            return 0
-        else
-            status=$?
-        fi
-        if [[ "$status" -ne 1 ]]; then
-            error "could not compare $src and $dest"
-            return 1
-        fi
-        printf '  %-12s %s\n' "change" "$dest"
-        if [[ "$SHOW_DIFF" -eq 1 ]]; then
-            diff -u "$dest" "$src" || [[ "$?" -eq 1 ]] || return 1
-        fi
-    else
-        printf '  %-12s %s\n' "replace type" "$dest"
-    fi
-}
-
 plan_config_copy() {
-    local src="$1"
-    local dest="$2"
-    local action="create"
-    local backup=""
-    local details
+    local src="$1" dest="$2"
+    local action="create" backup="" entry comparison
 
     if [[ ! -e "$src" ]]; then
         error "configuration source missing: $src"
         exit 1
     fi
+    if [[ -L "$src" || -L "$dest" ]]; then
+        error "configuration path is a symlink: $src -> $dest"
+        exit 1
+    fi
 
-    if [[ -L "$dest" ]]; then
-        error "configuration path is a symlink: $dest; handle it manually before deploying"
+    if [[ -d "$src" ]]; then
+        if [[ ! -r "$src" || ! -x "$src" ]]; then
+            error "configuration source directory is unreadable: $src"
+            exit 1
+        fi
+        if [[ -e "$dest" && ! -d "$dest" ]]; then
+            error "configuration destination must be a directory: $dest"
+            exit 1
+        fi
+        for entry in "$src"/*; do
+            [[ "${entry##*/}" != ".DS_Store" ]] || continue
+            plan_config_copy "$entry" "$dest/${entry##*/}"
+        done
+        return
+    fi
+
+    if [[ ! -f "$src" || ( -e "$dest" && ! -f "$dest" ) ]]; then
+        error "configuration copy requires regular files: $src -> $dest"
         exit 1
     fi
 
     if [[ ! -e "$dest" ]]; then
-        add_plan config do "copy $src -> $dest"
+        add_plan config "do" "copy $src -> $dest"
+    elif cmp -s "$src" "$dest"; then
+        action="skip"
+        add_plan config skip "$dest already matches $src"
     else
-        if ! details="$(shopt -s dotglob nullglob; describe_config_changes "$src" "$dest")"; then
-            error "could not plan configuration deployment for $dest"
+        comparison=$?
+        if [[ "$comparison" -ne 1 ]]; then
+            error "could not compare $src and $dest"
             exit 1
         fi
-        if [[ -z "$details" ]]; then
-            action="skip"
-            add_plan config skip "$dest already matches $src"
-        else
-            action="replace"
-            backup="$(config_backup_path "$dest")"
-            add_plan config do "backup $dest -> $backup; copy $src -> $dest"
-            PLAN_CONFIG+=("$details")
-        fi
+        action="replace"
+        backup="$(config_backup_path "$dest")"
+        add_plan config "do" "backup $dest -> $backup; copy $src -> $dest"
     fi
 
     CONFIG_SRC+=("$src")
@@ -402,12 +365,19 @@ plan_config_copy() {
 }
 
 plan_config_files() {
-    plan_config_copy "$DOTFILES_DIR/git/gitconfig" "$HOME/.gitconfig"
-    plan_config_copy "$DOTFILES_DIR/git/ignore" "$HOME/.config/git/ignore"
-    plan_config_copy "$DOTFILES_DIR/ghostty/config.ghostty" "$HOME/.config/ghostty/config.ghostty"
-    plan_config_copy "$DOTFILES_DIR/fish/conf.d" "$HOME/.config/fish/conf.d"
-    plan_config_copy "$DOTFILES_DIR/fish/functions" "$HOME/.config/fish/functions"
-    plan_config_copy "$DOTFILES_DIR/nvim" "$HOME/.config/nvim"
+    local config_dir="$HOME/.config"
+    if [[ "${XDG_CONFIG_HOME:-}" == /* ]]; then
+        config_dir="$XDG_CONFIG_HOME"
+    fi
+
+    shopt -s dotglob nullglob
+    plan_config_copy "$DOTFILES_DIR/git/gitconfig" "$config_dir/git/config"
+    plan_config_copy "$DOTFILES_DIR/git/ignore" "$config_dir/git/ignore"
+    plan_config_copy "$DOTFILES_DIR/ghostty/config.ghostty" "$config_dir/ghostty/config.ghostty"
+    plan_config_copy "$DOTFILES_DIR/fish/conf.d" "$config_dir/fish/conf.d"
+    plan_config_copy "$DOTFILES_DIR/fish/functions" "$config_dir/fish/functions"
+    plan_config_copy "$DOTFILES_DIR/nvim" "$config_dir/nvim"
+    shopt -u dotglob nullglob
 }
 
 apply_config_copy() (
@@ -433,7 +403,7 @@ apply_config_copy() (
     trap 'rmdir -- "$lock"; rm -rf -- "$stage"' EXIT
 
     if [[ "$action" == "replace" ]]; then
-        if [[ ! -e "$dest" || -L "$dest" || -e "$backup" || -L "$backup" ]]; then
+        if [[ ! -f "$dest" || -L "$dest" || -e "$backup" || -L "$backup" ]]; then
             error "configuration or backup path changed since planning: $dest; rerun bootstrap"
             return 1
         fi

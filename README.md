@@ -1,21 +1,26 @@
 # dotfiles
 
-macOS dotfiles for Git, Ghostty, fish, and Neovim.
+macOS configuration for Git, Ghostty, fish, and Neovim.
 
-## Set up a new Mac
+## Installation
 
 ```sh
 git clone https://github.com/onnttf/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-./bootstrap.sh
-./bootstrap.sh --yes
+./bootstrap.sh                 # Preview the installation plan
+./bootstrap.sh --yes            # Apply the installation plan
 ```
 
-## Sync configuration
+## Configuration sync
 
 ```sh
-./bootstrap.sh --config
-./bootstrap.sh --config --yes
+./bootstrap.sh --config         # Preview configuration changes
+./bootstrap.sh --config --yes    # Apply configuration changes
 ```
 
-Preview by default. Add `--yes` to apply. Run `./bootstrap.sh --help` for options.
+Before replacing a file, the bootstrap script creates a backup named `<file>.bak.<timestamp>`.
+
+## Machine-specific configuration
+
+- **Git:** Keep machine-specific settings in `~/.gitconfig`.
+- **fish:** Keep machine-specific settings in `~/.config/fish/config.fish` or `conf.d/`.

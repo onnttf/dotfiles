@@ -1,0 +1,21 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tools
+        run: brew install fish stylua shellcheck
+      - name: Shell Scripts
+        run: |
+          shellcheck bootstrap.sh tests/bootstrap.sh
+          bash tests/bootstrap.sh
+      - name: Fish Scripts
+        run: for f in fish/*/*.fish; do fish --no-execute "$f"; done
+      - name: Lua Files
+        run: stylua --check nvim
