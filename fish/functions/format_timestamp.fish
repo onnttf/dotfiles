@@ -1,7 +1,7 @@
-function format_timestamp --description "Format a Unix epoch as YYYY-MM-DD HH:MM:SS"
+function format_timestamp --description "Format a Unix timestamp as YYYY-MM-DD HH:MM:SS"
     if test (count $argv) -ne 1
         echo "Usage: format_timestamp <timestamp>" >&2
-        return 1
+        return 2
     end
 
     if not string match -qr '^[0-9]+$' -- "$argv[1]"

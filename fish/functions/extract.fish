@@ -1,7 +1,7 @@
-function extract --description "Extract a common archive by extension"
+function extract --description "Extract an archive by file extension"
     if test (count $argv) -ne 1
         echo "Usage: extract <archive>" >&2
-        return 1
+        return 2
     end
 
     set -l file "$argv[1]"
@@ -43,7 +43,7 @@ function extract --description "Extract a common archive by extension"
             require_command 7z; or return
             7z x "$file"
         case "*"
-            echo "extract: unknown archive format: $file" >&2
+            echo "extract: $file: unknown archive format" >&2
             return 1
     end
 end

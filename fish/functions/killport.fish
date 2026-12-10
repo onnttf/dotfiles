@@ -1,7 +1,7 @@
 function killport --description "Signal processes listening on a TCP port"
     if test (count $argv) -lt 1; or test (count $argv) -gt 2
         echo "Usage: killport <port> [signal]" >&2
-        return 1
+        return 2
     end
 
     require_command lsof; or return
